@@ -64,6 +64,16 @@ output = sourcefc.exportarchive('20260101'
 
 Output is named BUILDING_HISTORIC_20260101.shp and existing output is rejected. Native attributes and projection are retained subject to shapefile format limitations
 
+If the output destination is an existing file geodatabase (*.gdb), the output
+is a feature class named BUILDING_HISTORIC_20260101. Full column names are preserved. For example:
+
+```py
+output = sourcefc.exportarchive('20260101', r'C:\Temp\building_archive.gdb')
+```
+
+Existing feature classes are not overwritten, and empty outputs are deleted
+and rejected, just as for shapefiles.
+
 Pass an optional `exclude_fields` iterable to omit source fields before export,
 for example `exclude_fields=('created_user', 'last_edited_user')`. Names are
 matched case-insensitively and fields absent from the source are ignored.

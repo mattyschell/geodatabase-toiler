@@ -220,6 +220,7 @@ class Fc(object):
         It defaults to America/New_York.
         exclude_fields matches source field names case-insensitively;
         names absent from the source are ignored.
+        outputdir accepts an existing folder or file geodatabase.
         """
         from zoneinfo import ZoneInfo
 
@@ -240,8 +241,9 @@ class Fc(object):
         if not outputdir.is_dir():
             raise NotADirectoryError(str(outputdir))
 
-        output = outputdir / '{}_{}.shp'.format(
-            self.name.rsplit('.', 1)[-1], snapshotdate)
+        extension = '' if outputdir.suffix.lower() == '.gdb' else '.shp'
+        output = outputdir / '{}_{}{}'.format(
+            self.name.rsplit('.', 1)[-1], snapshotdate, extension)
         if output.exists() or arcpy.Exists(str(output)):
             raise FileExistsError(str(output))
 

@@ -134,6 +134,38 @@ class ArchiveTestCase(unittest.TestCase):
                 '20260101', self.tempdir.name, 'Not/A_Timezone')
         self.arcpy.management.MakeFeatureLayer.assert_not_called()
 
+    def test_file_geodatabase_output_has_no_shapefile_extension(self):
+        destination = pathlib.Path(self.tempdir.name) / 'archive.GDB'
+        destination.mkdir()
+        output = self.fc.exportarchive('20260101', str(destination))
+
+        self.assertEqual(
+            pathlib.Path(output), destination / 'BUILDING_HISTORIC_20260101')
+        self.arcpy.management.CopyFeatures.assert_called_once_with(self.layer, output)
+
+    def test_existing_geodatabase_feature_class_is_rejected(self):
+        destination = pathlib.Path(self.tempdir.name) / 'archive.gdb'
+        destination.mkdir()
+        self.arcpy.Exists.return_value = True
+
+        with self.assertRaises(FileExistsError):
+            self.fc.exportarchive('20260101', str(destination))
+
+        self.arcpy.management.CopyFeatures.assert_not_called()
+
+    def test_empty_geodatabase_output_is_deleted_and_rejected(self):
+        destination = pathlib.Path(self.tempdir.name) / 'archive.gdb'
+        destination.mkdir()
+        self.arcpy.management.GetCount.return_value.getOutput.return_value = '0'
+
+        with self.assertRaisesRegex(ValueError, 'no rows; check archive start date'):
+            self.fc.exportarchive('20260101', str(destination))
+
+        output = str(destination / 'BUILDING_HISTORIC_20260101')
+        self.arcpy.management.CopyFeatures.assert_called_once_with(self.layer, output)
+        self.assertEqual(self.arcpy.management.Delete.call_args_list, [
+            mock.call(output), mock.call(self.layer)])
+
     def test_non_archived_source_is_rejected(self):
         self.arcpy.Describe.return_value.isArchived = False
         with self.assertRaisesRegex(ValueError, 'Archiving is not enabled'):
